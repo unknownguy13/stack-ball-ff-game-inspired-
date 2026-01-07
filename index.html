@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Stack Ball 2D Pro</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: linear-gradient(#4facfe, #00f2fe); font-family: sans-serif; }
+        canvas { display: block; }
+        #ui { position: absolute; top: 10px; width: 100%; text-align: center; color: white; pointer-events: none; }
+        #score { font-size: 50px; font-weight: bold; text-shadow: 2px 2px 10px rgba(0,0,0,0.3); }
+        .controls { position: absolute; bottom: 20px; width: 100%; text-align: center; }
+        button { padding: 12px 20px; border: none; border-radius: 25px; background: rgba(0,0,0,0.6); color: white; font-weight: bold; cursor: pointer; margin: 5px; }
+    </style>
+</head>
+<body>
+    <div id="ui"><div id="score">0</div></div>
+    <div class="controls">
+        <button onclick="shareApp()" style="background: #25D366;">🚀 SHARE</button>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreEl = document.getElementById("score");
+
+        let width, height, score = 0;
+        let ballY = 200, ballSpeed = 0, isSmashing = false;
+        let platforms = [];
+        let rotation = 0;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        // Platforms banane ka logic
+        for (let i = 0; i < 40; i++) {
+            platforms.push({ y: 400 + i * 150, color: i % 5 === 0 ? "#FF3D00" : "#00E676" });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, width, height);
+            
+            // Central Pole Draw
+            ctx.fillStyle = "#333";
+            ctx.fillRect(width / 2 - 15, 0, 30, height);
+
+            // Ball Logic & Physics
+            if (isSmashing) {
+                ballSpeed = 12;
+            } else {
+                ballSpeed = Math.sin(Date.now() * 0.01) * 3;
+            }
+
+            // Platforms Draw
+            ctx.save();
+            ctx.translate(0, -ballY + 200); // Camera following ball
+            
+            rotation += 0.03;
+            platforms.forEach((p, index) => {
+                ctx.save();
+                ctx.translate(width / 2, p.y);
+                ctx.rotate(rotation);
+                
+                // Ring drawing using simple arcs (Vibrant Colors)
+                ctx.lineWidth = 25;
+                ctx.strokeStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(0, 0, 80, 0, Math.PI * 1.5);
+                ctx.stroke();
+                
+                // Danger parts (Black)
+                ctx.strokeStyle = "#212121";
+                ctx.beginPath();
+                ctx.arc(0, 0, 80, Math.PI * 1.55, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+
+                // Collision Detection
+                if (ballY + 20 >= p.y && ballY - 20 <= p.y) {
+                    if (isSmashing) {
+                        platforms.splice(index, 1);
+                        score += 10;
+                        scoreEl.innerText = score;
+                    }
+                }
+            });
+            ctx.restore();
+
+            // Ball Drawing (Yellow Glow)
+            ctx.fillStyle = "#FFEA00";
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = "#FFEA00";
+            ctx.beginPath();
+            ctx.arc(width / 2, 200, 20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            if (isSmashing) ballY += ballSpeed;
+
+            requestAnimationFrame(draw);
+        }
+
+        function shareApp() {
+            if (navigator.share) {
+                navigator.share({ title: 'Stack Ball 2026', url: window.location.href });
+            } else { alert("Link: " + window.location.href); }
+        }
+
+        // Controls
+        window.onmousedown = window.ontouchstart = () => isSmashing = true;
+        window.onmouseup = window.ontouchend = () => isSmashing = false;
+
+        window.addEventListener("resize", resize);
+        resize();
+        draw();
+    </script>
+</body>
+</html>
